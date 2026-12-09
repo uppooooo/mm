@@ -179,7 +179,7 @@ ol {
   padding: 0;
   margin: 8px 0 16px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
 }
 
@@ -187,9 +187,12 @@ ol {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-height: 52px;
-  padding: 10px 14px;
+  padding: 10px 12px;
+  /* 折り返すときは単語の途中ではなく <wbr> の位置で改行する */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #ffffff;

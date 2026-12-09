@@ -36,6 +36,24 @@
     .actions {
       margin-top: 12px;
     }
+    /* 所有SPを超えたときの表示 */
+    .sp-summary.over {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .result-panel.over {
+      background: #fee2e2;
+      border: 1px solid #f87171;
+    }
+    .over-msg {
+      margin: 0 0 8px;
+      color: var(--danger);
+      font-weight: 700;
+    }
+    .over-msg:empty {
+      display: none;
+    }
   </style>
 </head>
 
@@ -62,7 +80,7 @@
     </div>
 
     <!-- SPの集計（スクロールしても上に表示） -->
-    <div class="sp-summary" aria-live="polite">
+    <div class="sp-summary" id="spSummary" aria-live="polite">
       <span>消費SP 合計：<span class="val" id="usedSP">0</span></span>
       <span>残りSP：<span class="val" id="remainSP">0</span></span>
     </div>
@@ -85,8 +103,9 @@
     </div>
 
     <!-- 取得スキル一覧 -->
-    <section class="result-panel">
+    <section class="result-panel" id="skillPanel">
       <h2>取得スキル</h2>
+      <p class="over-msg" id="overMsg" aria-live="polite"></p>
       <ul id="resultList"></ul>
     </section>
   </main>
@@ -135,6 +154,9 @@
   const remainSP = document.getElementById('remainSP');
   const list = document.getElementById('resultList');
   const resetBtn = document.getElementById('resetBtn');
+  const spSummary = document.getElementById('spSummary');
+  const skillPanel = document.getElementById('skillPanel');
+  const overMsg = document.getElementById('overMsg');
 
   let selected = {}; // { スキル番号: 選択したLvの添字 }
 
@@ -176,7 +198,15 @@
     });
 
     usedSP.textContent = totalSP;
-    remainSP.textContent = Math.max(0, (MM.toNum(ownSP.value) || 0) - totalSP);
+
+    // 所有SPが未入力なら残りは出さない。入力済みで超えたら赤く表示する
+    const own = MM.toNum(ownSP.value);
+    const remain = Number.isFinite(own) ? own - totalSP : NaN;
+    const over = remain < 0;
+    remainSP.textContent = Number.isFinite(remain) ? remain : '-';
+    spSummary.classList.toggle('over', over);
+    skillPanel.classList.toggle('over', over);
+    overMsg.textContent = over ? `所有SPを ${-remain} 超えています。` : '';
   }
 
   function groupRow(label){
