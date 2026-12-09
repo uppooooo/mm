@@ -17,6 +17,11 @@
 
 <body>
   <div class="container">
+    <nav class="toolbar" aria-label="ページ操作">
+      <a class="back-link" href="./index.html">← トップページ</a>
+      <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+    </nav>
+
     <header>
       <h1>強度計算</h1>
       <p>レベルとステータスを半角数字で入力してください。</p>
@@ -27,130 +32,51 @@
       <form class="form-grid cols-2" novalidate>
 
         <label class="label" for="trait">特性</label>
-        <select id="trait" class="fld" data-index="0">
+        <select id="trait" class="fld">
           <option value="other">力以外</option>
           <option value="power">力</option>
         </select>
 
         <label class="label" for="level">レベル</label>
-        <input
-          id="level"
-          class="fld"
-          type="number"
-          min="0"
-          max="999"
-          inputmode="numeric"
-          data-index="1"
-        >
+        <input id="level" class="fld" type="number" min="0" max="999" inputmode="numeric">
 
         <label class="label" for="power">力</label>
-        <input
-          id="power"
-          class="fld"
-          type="number"
-          inputmode="numeric"
-          data-index="2"
-        >
+        <input id="power" class="fld" type="number" inputmode="numeric">
 
         <label class="label" for="luck">幸運</label>
-        <input
-          id="luck"
-          class="fld"
-          type="number"
-          inputmode="numeric"
-          data-index="3"
-        >
+        <input id="luck" class="fld" type="number" inputmode="numeric">
       </form>
 
       <!-- 結果表示 -->
       <section class="result-panel" aria-live="polite">
         <div class="row total">
-          強度：<span id="strength">0.00</span>
+          強度：<span id="strength">-</span>
         </div>
       </section>
-
-      <ul>
-        <li><a href="./index.html">トップページ</a></li>
-      </ul>
     </main>
   </div>
 
-  <script>
-  (function(){
-    const $ = s => document.querySelector(s);
-    const flds = Array.from(document.querySelectorAll('.fld'))
-      .sort((a,b)=> +a.dataset.index - +b.dataset.index);
+<script src="./common.js"></script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
 
-    const KEY = 'strength-trait.v1';
+  function calc(){
+    const level = MM.num('level');
+    const power = MM.num('power');
+    const luck  = MM.num('luck');
+    const trait = $('trait').value;
 
-    function num(v){
-      const n = Number(v);
-      return Number.isFinite(n) ? n : NaN;
-    }
+    // 特性「力」は幸運、それ以外は力で計算する
+    const stat = (trait === 'power') ? luck : power;
+    const strength = stat / (1 + level);
 
-    function calc(){
-      const level = num($('#level').value);
-      const power = num($('#power').value);
-      const luck  = num($('#luck').value);
-      const trait = $('#trait').value;
+    $('strength').textContent = Number.isFinite(strength) ? strength.toFixed(2) : '-';
+  }
 
-      if (isNaN(level)){
-        $('#strength').textContent = '0.00';
-        return;
-      }
-
-      let strength;
-      if (trait === 'power'){
-        strength = luck / (1 + level);
-      } else {
-        strength = power / (1 + level);
-      }
-
-      $('#strength').textContent =
-        Number.isFinite(strength) ? strength.toFixed(2) : '0.00';
-    }
-
-    /* 前回入力の復元 */
-    try{
-      const saved = localStorage.getItem(KEY);
-      if (saved){
-        const d = JSON.parse(saved);
-        flds.forEach(f=>{
-          if (d[f.id] != null) f.value = d[f.id];
-        });
-      }
-    }catch{}
-
-    /* 入力制御 */
-    flds.forEach((el,i)=>{
-      el.addEventListener('focus', ()=>{
-        setTimeout(()=>{
-          if (typeof el.select === 'function') el.select();
-        }, 0);
-      });
-
-      el.addEventListener('input', ()=>{
-        calc();
-        const d = {};
-        flds.forEach(x => d[x.id] = x.value);
-        localStorage.setItem(KEY, JSON.stringify(d));
-      });
-
-      el.addEventListener('keydown', e=>{
-        if (e.key === 'Enter'){
-          e.preventDefault();
-          if (e.shiftKey){
-            flds[i-1]?.focus();
-          } else {
-            flds[i+1]?.focus();
-          }
-        }
-      });
-    });
-
-    calc();
-    flds[0]?.focus();
-  })();
-  </script>
+  MM.setup({ key: 'strength-trait.v1', calc: calc });
+})();
+</script>
 </body>
 </html>

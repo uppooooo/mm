@@ -9,6 +9,7 @@
   --accent: #2563eb;
   --accent-weak: #e7efff;
   --border: #e5e7eb;
+  --danger: #dc2626;
 }
 
 *,
@@ -22,12 +23,24 @@ html, body {
   color: var(--ink);
 }
 
+/* iPhone を横向きにしたときの文字の自動拡大を止める */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   font-weight: 400;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP",
     Meiryo, sans-serif;
+  /* ノッチ・ホームバー（セーフエリア）に内容が隠れないようにする */
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
 }
 
 .container {
@@ -38,6 +51,14 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0,0,0,.04);
+}
+
+/* スマホ幅では余白を詰めて入力欄を広く使う */
+@media (max-width: 520px) {
+  .container {
+    margin: 8px;
+    padding: 16px;
+  }
 }
 
 /* =========================
@@ -72,6 +93,132 @@ ol {
 }
 
 /* =========================
+   ツールバー（戻る・クリア）
+   ========================= */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -8px 0 8px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.back-link:hover { text-decoration: underline; }
+
+/* =========================
+   Buttons
+   ========================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover { background: #f3f4f6; }
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover { background: #1d4ed8; }
+
+.btn-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.btn-danger:hover { background: #fee2e2; }
+
+.btn-small {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: .8rem;
+}
+
+/* =========================
+   トップページのカード型リンク
+   ========================= */
+.tool-grid {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.tool-grid a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool-grid a::after {
+  content: "›";
+  color: var(--muted);
+  font-size: 1.2rem;
+}
+
+.tool-grid a[target="_blank"]::after {
+  content: "↗";
+  font-size: 1rem;
+}
+
+.tool-grid a:hover,
+.tool-grid a:active {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+
+/* =========================
    Form Grid（共通土台）
    ========================= */
 .form-grid {
@@ -97,12 +244,24 @@ ol {
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* モバイルはすべて縦並び */
 @media (max-width: 520px) {
-  .form-grid.cols-1,
-  .form-grid.cols-2,
-  .form-grid.cols-3 {
+  .form-grid.cols-1 {
     grid-template-columns: 1fr;
+  }
+
+  /* iPhoneでも label + input を1行維持 */
+  .form-grid.cols-2 {
+    grid-template-columns: max-content 1fr;
+  }
+
+  .form-grid.cols-2 .label {
+    white-space: nowrap;
+  }
+
+  /* 3列（項目名 + 現在Lv + 基本Lv）もiPhoneで横並びを維持 */
+  .form-grid.cols-3 {
+    grid-template-columns: max-content 1fr 1fr;
+    gap: 10px 8px;
   }
 }
 
@@ -115,9 +274,14 @@ ol {
   font-weight: 600;
 }
 
+.warn {
+  color: var(--danger);
+}
+
 /* 入力欄 共通 */
 input[type="number"],
 input[type="text"],
+input[type="search"],
 select {
   width: 100%;
   padding: 10px 12px;
@@ -141,6 +305,57 @@ select:focus {
 }
 
 /* =========================
+   セグメント（ボタン式の選択肢）
+   ========================= */
+.segmented {
+  display: inline-flex;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.segmented label {
+  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ラジオボタン本体は見えなくするが、操作と読み上げには残す */
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.segmented span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.segmented label + label span {
+  border-left: 1px solid var(--border);
+}
+
+.segmented input:checked + span {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* =========================
    Result Panel
    ========================= */
 .result-panel {
@@ -157,6 +372,16 @@ select:focus {
   align-items: center;
 }
 
+/* 狭い画面では折り返してはみ出しを防ぐ */
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+/* グラフが画面幅からはみ出さないようにする */
+canvas {
+  max-width: 100%;
+}
+
 .divider {
   height: 1px;
   background: var(--border);
@@ -167,6 +392,39 @@ select:focus {
   font-weight: 700;
   font-size: 1.2rem;
   color: #0f172a;
+}
+
+/* 色名チップ（経験値倍率の色表示） */
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 999px;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.chip-gray   { background: #9ca3af; color: #ffffff; }
+.chip-green  { background: #16a34a; color: #ffffff; }
+.chip-yellow { background: #facc15; color: #422006; }
+.chip-orange { background: #f97316; color: #ffffff; }
+.chip-red    { background: #dc2626; color: #ffffff; }
+
+/* PCの広い画面では「入力｜結果」の2列にする（.split を付けたページのみ） */
+@media (min-width: 900px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .split > .result-panel {
+    position: sticky;
+    top: 16px;
+    margin-top: 24px;
+  }
 }
 
 /* キー表示 */
@@ -180,21 +438,75 @@ select:focus {
   font-size: .9rem;
 }
 
+/* =========================
+   Tables（横スクロール対応）
+   ========================= */
+.table-wrap {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
 .skill-table {
   width: 100%;
-  border-collapse: collapse;
-  margin-top: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .skill-table th,
 .skill-table td {
-  border: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   text-align: center;
   padding: 6px;
+  background: #ffffff;
+}
+
+.skill-table th {
+  background: var(--bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.skill-table tr > :last-child { border-right: none; }
+.skill-table tbody tr:last-child > * { border-bottom: none; }
+
+/* スキル名の列は横スクロールしても左に固定 */
+.skill-table .sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.skill-table thead .sticky-col { z-index: 2; }
+
+.skill-table .group-row th {
+  text-align: left;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.skill-table .group-row th span {
+  position: sticky;
+  left: 8px;
 }
 
 .lv-cell {
   cursor: pointer;
+  min-width: 44px;
+  height: 44px;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .lv-cell:not(.disabled):not(.active):hover {
+    background: #fef9c3;
+  }
 }
 
 .lv-cell.active {
@@ -206,15 +518,4 @@ select:focus {
   background: #e5e7eb;
   color: #9ca3af;
   cursor: not-allowed;
-}
-
-/* ===== iPhoneでも label + input を1行維持 ===== */
-@media (max-width: 520px) {
-  .form-grid.cols-2 {
-    grid-template-columns: max-content 1fr;
-  }
-
-  .form-grid.cols-2 .label {
-    white-space: nowrap;
-  }
 }

@@ -17,6 +17,11 @@
 
 <body>
   <div class="container">
+    <nav class="toolbar" aria-label="ページ操作">
+      <a class="back-link" href="./index.html">← トップページ</a>
+      <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+    </nav>
+
     <header>
       <h1>MIX確率計算</h1>
       <p>半角数字で入力してください。</p>
@@ -27,42 +32,17 @@
       <form class="form-grid cols-1" novalidate>
         <div class="field">
           <label class="label" for="p">成功確率（%）</label>
-          <input
-            id="p"
-            class="fld"
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            inputmode="numeric"
-            data-index="0"
-          >
+          <input id="p" class="fld" type="number" min="0" max="100" step="1" inputmode="numeric">
         </div>
 
         <div class="field">
           <label class="label" for="n">MIX回数</label>
-          <input
-            id="n"
-            class="fld"
-            type="number"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            data-index="1"
-          >
+          <input id="n" class="fld" type="number" min="1" step="1" inputmode="numeric">
         </div>
 
         <div class="field">
           <label class="label" for="k">成功回数</label>
-          <input
-            id="k"
-            class="fld"
-            type="number"
-            min="0"
-            step="1"
-            inputmode="numeric"
-            data-index="2"
-          >
+          <input id="k" class="fld" type="number" min="0" step="1" inputmode="numeric">
         </div>
       </form>
 
@@ -71,98 +51,52 @@
         <div class="row" id="r1">指定回数成功する確率：- ％</div>
         <div class="row total" id="r2">1回以上成功する確率：- ％</div>
       </section>
-
-      <ul>
-        <li><a href="./index.html">トップページ</a></li>
-      </ul>
     </main>
   </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
-  const $ = s => document.querySelector(s);
-  const $$ = s => Array.from(document.querySelectorAll('.fld'));
-  const KEY = 'mix-prob.v1';
-  const flds = $$('.fld').sort((a,b)=>+a.dataset.index-+b.dataset.index);
+  'use strict';
+  const $ = id => document.getElementById(id);
 
-  function num(v){
-    const n = Number(v);
-    return Number.isFinite(n) ? n : NaN;
-  }
-
-  /* 安定した二項分布（再帰計算） */
+  /* 二項分布 P(X = k)。対数で計算して、回数が多いときの桁あふれを防ぐ */
   function binomP(n, k, p){
-    if (p < 0 || p > 1 || k < 0 || k > n) return 0;
-    if (n === 0) return k === 0 ? 1 : 0;
-
-    const q = 1 - p;
-    let pk = Math.pow(q, n); // k=0
+    if (k < 0 || k > n) return 0;
+    if (p <= 0) return k === 0 ? 1 : 0;
+    if (p >= 1) return k === n ? 1 : 0;
+    let logC = 0;
     for (let i = 1; i <= k; i++){
-      pk = pk * ((n - (i - 1)) / i) * (p / q);
+      logC += Math.log((n - k + i) / i);
     }
-    return pk;
+    return Math.exp(logC + k * Math.log(p) + (n - k) * Math.log(1 - p));
   }
 
   function calc(){
-    const p = num($('#p').value) / 100;
-    const nVal = num($('#n').value);
-    const kVal = num($('#k').value);
+    const pPct = MM.num('p');
+    const n = Math.floor(MM.num('n'));
+    const k = Math.floor(MM.num('k'));
 
-    if ([p, nVal, kVal].some(isNaN) || p < 0 || p > 1 || nVal < 1 || kVal < 0){
-      $('#r1').textContent = '指定回数成功する確率：- ％';
-      $('#r2').textContent = '1回以上成功する確率：- ％';
+    if (!Number.isFinite(pPct) || pPct < 0 || pPct > 100 || !Number.isFinite(n) || n < 1){
+      $('r1').textContent = '指定回数成功する確率：- ％';
+      $('r2').textContent = '1回以上成功する確率：- ％';
       return;
     }
 
-    const exact = binomP(nVal, kVal, p) * 100;
-    const atLeastOne = (1 - Math.pow(1 - p, nVal)) * 100;
+    const p = pPct / 100;
+    const atLeastOne = (1 - Math.pow(1 - p, n)) * 100;
+    $('r2').textContent = `1回以上成功する確率：${atLeastOne.toFixed(1)} ％`;
 
-    $('#r1').textContent = `指定回数成功する確率：${exact.toFixed(1)} ％`;
-    $('#r2').textContent = `1回以上成功する確率：${atLeastOne.toFixed(1)} ％`;
+    // 成功回数が未入力なら「指定回数」は出さない
+    if (Number.isFinite(k) && k >= 0){
+      const exact = binomP(n, k, p) * 100;
+      $('r1').textContent = `指定回数成功する確率：${exact.toFixed(1)} ％`;
+    } else {
+      $('r1').textContent = '指定回数成功する確率：- ％';
+    }
   }
 
-  /* 前回入力の復元 */
-  try{
-    const saved = localStorage.getItem(KEY);
-    if (saved){
-      const d = JSON.parse(saved);
-      flds.forEach(f => { if (d[f.id] != null) f.value = d[f.id]; });
-    }
-  }catch{}
-
-  /* 入力制御 */
-  flds.forEach((el,i)=>{
-    // フォーカス時は全選択（iOS対策含む）
-    el.addEventListener('focus', ()=>{
-      setTimeout(()=>{
-        if (typeof el.select === 'function') el.select();
-      }, 0);
-    });
-
-    // 入力時：計算＋保存
-    el.addEventListener('input', ()=>{
-      calc();
-      const d = {};
-      flds.forEach(x => d[x.id] = x.value);
-      localStorage.setItem(KEY, JSON.stringify(d));
-    });
-
-    // Enter / Shift+Enter 移動
-    el.addEventListener('keydown', e=>{
-      if (e.key === 'Enter'){
-        e.preventDefault();
-        if (e.shiftKey){
-          if (flds[i-1]) flds[i-1].focus();
-        } else {
-          if (flds[i+1]) flds[i+1].focus();
-        }
-      }
-      // Tab / Shift+Tab は標準動作
-    });
-  });
-
-  calc();
-  if (flds[0]) flds[0].focus();
+  MM.setup({ key: 'mix-prob.v1', calc: calc });
 })();
 </script>
 </body>

@@ -17,6 +17,11 @@
 
 <body>
   <div class="container">
+    <nav class="toolbar" aria-label="ページ操作">
+      <a class="back-link" href="./index.html">← トップページ</a>
+      <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+    </nav>
+
     <header>
       <h1>ステータス計算</h1>
       <p>レベルと強度を半角数字で入力してください。</p>
@@ -26,26 +31,10 @@
       <!-- 入力フォーム（縦並び：1項目＝1行） -->
       <form class="form-grid cols-1" novalidate>
         <label class="label" for="level">レベル</label>
-        <input
-          id="level"
-          class="fld"
-          type="number"
-          step="1"
-          max="9999"
-          inputmode="numeric"
-          data-index="0"
-        >
+        <input id="level" class="fld" type="number" step="1" max="9999" inputmode="numeric">
 
         <label class="label" for="power">強度</label>
-        <input
-          id="power"
-          class="fld"
-          type="number"
-          step="0.01"
-          max="9999"
-          inputmode="decimal"
-          data-index="1"
-        >
+        <input id="power" class="fld" type="number" step="0.01" max="9999" inputmode="decimal">
       </form>
 
       <!-- 結果表示 -->
@@ -55,34 +44,22 @@
         <div class="row">器用：<span id="dex">-</span></div>
         <div class="row">幸運：<span id="luk">-</span></div>
       </section>
-
-      <ul>
-        <li><a href="./index.html">トップページ</a></li>
-      </ul>
     </main>
   </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
-  const $ = s => document.querySelector(s);
-  const $$ = s => Array.from(document.querySelectorAll('.fld'));
-  const KEY = 'status-calc.v1';
-  const flds = $$('.fld').sort((a,b)=>+a.dataset.index - +b.dataset.index);
-
-  function num(v){
-    const n = Number(v);
-    return Number.isFinite(n) ? n : NaN;
-  }
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const OUT = ['str', 'agi', 'dex', 'luk'];
 
   function calc(){
-    const B3 = num($('#level').value);
-    const C3 = num($('#power').value);
+    const B3 = MM.num('level');
+    const C3 = MM.num('power');
 
     if (isNaN(B3) || isNaN(C3)){
-      $('#str').textContent = '-';
-      $('#agi').textContent = '-';
-      $('#dex').textContent = '-';
-      $('#luk').textContent = '-';
+      OUT.forEach(id => $(id).textContent = '-');
       return;
     }
 
@@ -92,54 +69,13 @@
     const dex = Math.round(Math.floor(B3 * 1.5 + 2) * C3);
     const luk = Math.round((B3 + 1) * C3);
 
-    $('#str').textContent = str.toLocaleString();
-    $('#agi').textContent = agi.toLocaleString();
-    $('#dex').textContent = dex.toLocaleString();
-    $('#luk').textContent = luk.toLocaleString();
+    $('str').textContent = str.toLocaleString();
+    $('agi').textContent = agi.toLocaleString();
+    $('dex').textContent = dex.toLocaleString();
+    $('luk').textContent = luk.toLocaleString();
   }
 
-  /* 前回入力の復元 */
-  try{
-    const saved = localStorage.getItem(KEY);
-    if (saved){
-      const d = JSON.parse(saved);
-      flds.forEach(f=>{
-        if (d[f.id] != null) f.value = d[f.id];
-      });
-    }
-  }catch(e){}
-
-  /* 入力制御（全選択 + Enter / Shift+Enter） */
-  flds.forEach((el,i)=>{
-    // フォーカス時は必ず全選択（iOS対策）
-    el.addEventListener('focus', ()=>{
-      setTimeout(()=>el.select(), 0);
-    });
-
-    // 入力時：再計算＋保存
-    el.addEventListener('input', ()=>{
-      calc();
-      const d = {};
-      flds.forEach(x=>d[x.id]=x.value);
-      localStorage.setItem(KEY, JSON.stringify(d));
-    });
-
-    // Enter / Shift+Enter で上下移動
-    el.addEventListener('keydown', e=>{
-      if (e.key === 'Enter'){
-        e.preventDefault();
-        if (e.shiftKey){
-          if (flds[i-1]) flds[i-1].focus();
-        } else {
-          if (flds[i+1]) flds[i+1].focus();
-        }
-      }
-      // Tab / Shift+Tab はブラウザ標準
-    });
-  });
-
-  calc();
-  if (flds[0]) flds[0].focus();
+  MM.setup({ key: 'status-calc.v1', calc: calc });
 })();
 </script>
 </body>

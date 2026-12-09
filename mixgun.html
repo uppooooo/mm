@@ -17,6 +17,11 @@
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+    <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+  </nav>
+
   <header>
     <h1>MC計算</h1>
     <p>半角数字で入力してください。</p>
@@ -27,36 +32,32 @@
     <form class="form-grid cols-1" novalidate>
 
       <div class="row">
-        <label class="label" style="min-width:7em;">100MC =</label>
-        <input id="market" class="fld" type="number"
-               step="0.1" value="14.0" data-index="0">
+        <label class="label" for="market" style="min-width:7em;">100MC =</label>
+        <input id="market" class="fld" type="number" step="0.1" value="14.0" inputmode="decimal">
       </div>
 
-      <div class="row">
-        <label class="label" style="min-width:7em;">セール</label>
-        <div class="row">
-          <label><input type="radio" name="discount" value="0" checked> 0%</label>
-          <label><input type="radio" name="discount" value="0.2"> 20%</label>
-          <label><input type="radio" name="discount" value="0.3"> 30%</label>
+      <div class="row wrap">
+        <span class="label" id="discountLabel" style="min-width:7em;">セール</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="discountLabel">
+          <label><input type="radio" name="discount" value="0" checked><span>0%</span></label>
+          <label><input type="radio" name="discount" value="0.2"><span>20%</span></label>
+          <label><input type="radio" name="discount" value="0.3"><span>30%</span></label>
         </div>
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:7em;">MC定価</label>
-        <input id="basePrice" class="fld" type="number"
-               step="any" value="320" data-index="1">
+        <label class="label" for="basePrice" style="min-width:7em;">MC定価</label>
+        <input id="basePrice" class="fld" type="number" step="any" value="320" inputmode="decimal">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:7em;">購入数</label>
-        <input id="purchaseQuantity" class="fld" type="number"
-               value="1" data-index="2">
+        <label class="label" for="purchaseQuantity" style="min-width:7em;">購入数</label>
+        <input id="purchaseQuantity" class="fld" type="number" value="1" inputmode="numeric">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:7em;">セット個数</label>
-        <input id="quantity" class="fld" type="number"
-               value="100" data-index="3">
+        <label class="label" for="quantity" style="min-width:7em;">セット個数</label>
+        <input id="quantity" class="fld" type="number" value="100" inputmode="numeric">
       </div>
 
     </form>
@@ -67,83 +68,56 @@
       <div class="row" id="totalResult">GP価格：- GP</div>
       <div class="row" id="unitResult">GP単価：- GP</div>
     </section>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
-  const $ = s => document.querySelector(s);
-  const flds = Array.from(document.querySelectorAll('.fld'))
-    .sort((a,b)=>+a.dataset.index-+b.dataset.index);
-
-  const KEY = 'mc-calc.v4';
-  const n = v => Number.isFinite(+v) ? +v : NaN;
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const RADIO = 'input[name="discount"]';
+  const checkedDiscount = () => document.querySelector(RADIO + ':checked');
 
   function calc(){
-    const base = n($('#basePrice').value);
-    const market = n($('#market').value);
-    const quantity = n($('#quantity').value);
-    const purchase = n($('#purchaseQuantity').value);
-    const discount =
-      n(document.querySelector('input[name="discount"]:checked').value);
+    const base     = MM.num('basePrice');
+    const market   = MM.num('market');
+    const quantity = MM.num('quantity');
+    const purchase = MM.num('purchaseQuantity');
+    const radio    = checkedDiscount();
+    const discount = radio ? MM.toNum(radio.value) : NaN;
 
-    if ([base, market, quantity, purchase, discount].some(isNaN)) return;
+    // 未入力・0 があるときは計算しない（0除算を防ぐ）
+    if ([base, market, quantity, purchase, discount].some(isNaN) || quantity <= 0 || purchase <= 0){
+      $('mcResult').textContent = 'MC価格：- MC';
+      $('totalResult').textContent = 'GP価格：- GP';
+      $('unitResult').textContent = 'GP単価：- GP';
+      return;
+    }
 
     const mcPrice = base * (1 - discount) * purchase;
     const totalGp = mcPrice * market * 10000;
     const unitGp  = totalGp / quantity / purchase;
 
-    $('#mcResult').textContent =
-      `MC価格：${Math.floor(mcPrice).toLocaleString()} MC`;
-    $('#totalResult').textContent =
-      `GP価格：${Math.floor(totalGp).toLocaleString()} GP`;
-    $('#unitResult').textContent =
-      `GP単価：${Math.floor(unitGp).toLocaleString()} GP`;
+    $('mcResult').textContent    = `MC価格：${Math.floor(mcPrice).toLocaleString()} MC`;
+    $('totalResult').textContent = `GP価格：${Math.floor(totalGp).toLocaleString()} GP`;
+    $('unitResult').textContent  = `GP単価：${Math.floor(unitGp).toLocaleString()} GP`;
   }
 
-  /* 復元 */
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){
-      const d = JSON.parse(raw);
-      flds.forEach(f => d[f.id] != null && (f.value = d[f.id]));
-      const r = document.querySelector(
-        `input[name="discount"][value="${d.discount}"]`
-      );
+  MM.setup({
+    key: 'mc-calc.v4',
+    calc: calc,
+    watch: RADIO,
+    getExtra: () => {
+      const r = checkedDiscount();
+      return { discount: r ? r.value : '0' };
+    },
+    setExtra: d => {
+      const r = Array.from(document.querySelectorAll(RADIO))
+        .find(x => x.value === String(d.discount));
       if (r) r.checked = true;
     }
-  }catch{}
-
-  /* イベント */
-  flds.forEach(el=>{
-    el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
-    el.addEventListener('input',()=>{
-      calc();
-      const d={};
-      flds.forEach(x=>d[x.id]=x.value);
-      d.discount =
-        document.querySelector('input[name="discount"]:checked').value;
-      localStorage.setItem(KEY,JSON.stringify(d));
-    });
   });
-
-  document.querySelectorAll('input[name="discount"]').forEach(r=>{
-    r.addEventListener('change',()=>{
-      calc();
-      const d={};
-      flds.forEach(x=>d[x.id]=x.value);
-      d.discount =
-        document.querySelector('input[name="discount"]:checked').value;
-      localStorage.setItem(KEY,JSON.stringify(d));
-    });
-  });
-
-  calc();
-  flds[0]?.focus();
 })();
 </script>
 </body>

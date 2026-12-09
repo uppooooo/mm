@@ -17,6 +17,11 @@
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+    <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+  </nav>
+
   <header>
     <h1>MIX計算機</h1>
     <p>半角数字で入力してください。</p>
@@ -32,20 +37,20 @@
       <div class="label">基本Lv</div>
 
       <!-- メイン -->
-      <div class="label">メイン</div>
-      <input id="A" class="fld" type="number" inputmode="numeric" data-index="0">
-      <input id="B" class="fld" type="number" inputmode="numeric" data-index="1">
+      <label class="label" for="A">メイン</label>
+      <input id="A" class="fld" type="number" inputmode="numeric" aria-label="メイン 現在Lv">
+      <input id="B" class="fld" type="number" inputmode="numeric" aria-label="メイン 基本Lv">
 
       <div></div>
-      <div id="warn-main" class="label" style="grid-column: 2 / span 2; color:#dc2626;"></div>
+      <div id="warn-main" class="label warn" style="grid-column: 2 / span 2;"></div>
 
       <!-- サブ -->
-      <div class="label">サブ</div>
-      <input id="C" class="fld" type="number" inputmode="numeric" data-index="2">
-      <input id="D" class="fld" type="number" inputmode="numeric" data-index="3">
+      <label class="label" for="C">サブ</label>
+      <input id="C" class="fld" type="number" inputmode="numeric" aria-label="サブ 現在Lv">
+      <input id="D" class="fld" type="number" inputmode="numeric" aria-label="サブ 基本Lv">
 
       <div></div>
-      <div id="warn-sub" class="label" style="grid-column: 2 / span 2; color:#dc2626;"></div>
+      <div id="warn-sub" class="label warn" style="grid-column: 2 / span 2;"></div>
 
     </form>
 
@@ -55,54 +60,29 @@
         完成Lv：<span id="E">-</span>
       </div>
     </section>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
-  const $ = s => document.querySelector(s);
-  const inputs = Array.from(document.querySelectorAll('.fld'))
-    .sort((a,b)=>+a.dataset.index-+b.dataset.index);
-
-  const KEY = 'mix-calc.v4';
-
-  const n = v => Number.isFinite(+v) ? +v : NaN;
-
-  function checkWarnings(){
-    const A = n($('#A').value);
-    const B = n($('#B').value);
-    const C = n($('#C').value);
-    const D = n($('#D').value);
-
-    // メイン警告
-    if (Number.isFinite(A) && Number.isFinite(B) && A < B) {
-      $('#warn-main').textContent = '現在レベルが基本レベル未満です。';
-    } else {
-      $('#warn-main').textContent = '';
-    }
-
-    // サブ警告
-    if (Number.isFinite(C) && Number.isFinite(D) && C < D) {
-      $('#warn-sub').textContent = '現在レベルが基本レベル未満です。';
-    } else {
-      $('#warn-sub').textContent = '';
-    }
-  }
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const WARN = '現在レベルが基本レベル未満です。';
 
   function calc(){
-    const A = n($('#A').value);
-    const B = n($('#B').value);
-    const C = n($('#C').value);
-    const D = n($('#D').value);
+    const A = MM.num('A');
+    const B = MM.num('B');
+    const C = MM.num('C');
+    const D = MM.num('D');
 
-    checkWarnings();
+    // メイン・サブの警告
+    $('warn-main').textContent = (Number.isFinite(A) && Number.isFinite(B) && A < B) ? WARN : '';
+    $('warn-sub').textContent  = (Number.isFinite(C) && Number.isFinite(D) && C < D) ? WARN : '';
 
-    if ([A,B,C,D].some(isNaN)){
-      $('#E').textContent = '-';
+    // 4項目そろうまでは計算しない
+    if ([A, B, C, D].some(isNaN)){
+      $('E').textContent = '-';
       return;
     }
 
@@ -113,36 +93,10 @@
         Math.min(Math.floor(C * 100 / (D + 25)) / 10, 10)
       ) / 2);
 
-    $('#E').textContent = result;
+    $('E').textContent = result;
   }
 
-  /* 復元 */
-  try{
-    const raw = localStorage.getItem(KEY);
-    if (raw){
-      const d = JSON.parse(raw);
-      inputs.forEach(f => d[f.id] != null && (f.value = d[f.id]));
-    }
-  }catch{}
-
-  inputs.forEach((el,i)=>{
-    el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
-    el.addEventListener('input',()=>{
-      calc();
-      const d={};
-      inputs.forEach(x=>d[x.id]=x.value);
-      localStorage.setItem(KEY,JSON.stringify(d));
-    });
-    el.addEventListener('keydown',e=>{
-      if(e.key==='Enter'){
-        e.preventDefault();
-        inputs[i+1]?.focus();
-      }
-    });
-  });
-
-  calc();
-  inputs[0]?.focus();
+  MM.setup({ key: 'mix-calc.v4', calc: calc });
 })();
 </script>
 </body>

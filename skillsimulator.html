@@ -11,31 +11,40 @@
 
   <!-- 追加スタイル -->
   <style>
-    tr.tier-2 td {
+    tr.tier-2 td.sticky-col {
       font-weight: 700;
     }
-    .reset-btn {
-      margin-top: 12px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fef2f2;
-      color: #991b1b;
-      cursor: pointer;
+    .sp-summary {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      margin: 12px 0;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
       font-weight: 600;
     }
-    .reset-btn:hover {
-      background: #fee2e2;
-    }
-    tfoot td {
+    .sp-summary .val {
+      font-size: 1.15rem;
       font-weight: 700;
-      background: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .actions {
+      margin-top: 12px;
     }
   </style>
 </head>
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+  </nav>
+
   <header>
     <h1>スキルシミュレータ</h1>
     <p>Lvセルをクリックして取得／再クリックで解除できます。</p>
@@ -43,55 +52,52 @@
 
   <main>
     <!-- 所有SP -->
-    <form class="form-grid cols-2">
-      <label class="label">所有SP</label>
-      <input id="ownSP" class="fld" type="number" min="0" max="999">
+    <form class="form-grid cols-2" novalidate>
+      <label class="label" for="ownSP">所有SP</label>
+      <input id="ownSP" class="fld" type="number" min="0" max="999" inputmode="numeric">
     </form>
 
-    <button class="reset-btn" id="resetBtn">すべてリセット</button>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="resetBtn">すべてリセット</button>
+    </div>
 
-    <div class="divider"></div>
-    <p id="warn" style="color:#dc2626;font-weight:700;"></p>
+    <!-- SPの集計（スクロールしても上に表示） -->
+    <div class="sp-summary" aria-live="polite">
+      <span>消費SP 合計：<span class="val" id="usedSP">0</span></span>
+      <span>残りSP：<span class="val" id="remainSP">0</span></span>
+    </div>
 
-    <!-- スキル表 -->
-    <table class="skill-table">
-      <thead>
-        <tr>
-          <th>区分</th>
-          <th>スキル</th>
-          <th>Lv1</th><th>Lv2</th><th>Lv3</th><th>Lv4</th>
-          <th>Lv5</th><th>Lv6</th><th>Lv7</th>
-          <th>要求SP</th>
-        </tr>
-      </thead>
-      <tbody id="skillBody"></tbody>
-      <tfoot>
-        <tr>
-          <td colspan="9">消費SP 合計</td>
-          <td id="usedSP">0</td>
-        </tr>
-        <tr>
-          <td colspan="9">残りSP</td>
-          <td id="remainSP">0</td>
-        </tr>
-      </tfoot>
-    </table>
+    <p id="warn" class="warn" style="font-weight:700;"></p>
+
+    <!-- スキル表（横にスクロールできます） -->
+    <div class="table-wrap">
+      <table class="skill-table">
+        <thead>
+          <tr>
+            <th class="sticky-col">スキル</th>
+            <th>Lv1</th><th>Lv2</th><th>Lv3</th><th>Lv4</th>
+            <th>Lv5</th><th>Lv6</th><th>Lv7</th>
+            <th>要求SP</th>
+          </tr>
+        </thead>
+        <tbody id="skillBody"></tbody>
+      </table>
+    </div>
 
     <!-- 取得スキル一覧 -->
     <section class="result-panel">
       <h2>取得スキル</h2>
       <ul id="resultList"></ul>
     </section>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
+  'use strict';
   const KEY = 'skill-sp-calc.full.final';
+  const MAX_LV = 7;
 
   /* ===== 全スキル定義 ===== */
   const skills = [
@@ -130,73 +136,99 @@
   const list = document.getElementById('resultList');
   const resetBtn = document.getElementById('resetBtn');
 
-  let selected = {};
+  let selected = {}; // { スキル番号: 選択したLvの添字 }
 
+  // 2次スキルは、前提スキルのどれかを最大Lvで取得しているときだけ選べる
   function canSelectSecond(skill){
     if (skill.tier !== 2) return true;
     return skill.req.some(r =>
-      Object.entries(selected).some(([i,lv]) =>
-        skills[i].name === r &&
+      Object.entries(selected).some(([i, lv]) =>
+        skills[i] && skills[i].name === r &&
         lv === skills[i].sp.length - 1
       )
     );
   }
 
+  // 前提が崩れた2次スキルを外す。外したら true
   function enforceSecondRules(){
     let changed = false;
-    Object.entries(selected).forEach(([i])=>{
+    Object.keys(selected).forEach(i => {
       const s = skills[i];
-      if (s.tier === 2 && !canSelectSecond(s)){
+      if (!s || (s.tier === 2 && !canSelectSecond(s))){
         delete selected[i];
         changed = true;
       }
     });
-    if (changed){
-      warn.textContent = '前提条件が崩れたため、2次スキルを解除しました。';
-    }
+    return changed;
   }
 
   function calc(){
-    enforceSecondRules();
-
     let totalSP = 0;
     list.innerHTML = '';
 
-    Object.entries(selected).forEach(([i,lv])=>{
+    Object.entries(selected).forEach(([i, lv]) => {
       const s = skills[i];
+      if (!s || s.sp[lv] == null) return;
       totalSP += s.sp[lv];
       const li = document.createElement('li');
-      li.textContent = `${s.name} Lv${lv+1}（消費MP ${s.mp[lv]}）`;
+      li.textContent = `${s.name} Lv${lv + 1}（消費MP ${s.mp[lv]}）`;
       list.appendChild(li);
     });
 
     usedSP.textContent = totalSP;
-    remainSP.textContent = Math.max(0,(+ownSP.value||0) - totalSP);
-    localStorage.setItem(KEY, JSON.stringify({ ownSP: ownSP.value, selected }));
+    remainSP.textContent = Math.max(0, (MM.toNum(ownSP.value) || 0) - totalSP);
+  }
+
+  function groupRow(label){
+    const tr = document.createElement('tr');
+    tr.className = 'group-row';
+    const th = document.createElement('th');
+    th.colSpan = MAX_LV + 2;
+    const span = document.createElement('span');
+    span.textContent = label;
+    th.appendChild(span);
+    tr.appendChild(th);
+    return tr;
   }
 
   function render(){
     body.innerHTML = '';
-    skills.forEach((s,i)=>{
+    let lastTier = 0;
+
+    skills.forEach((s, i) => {
+      if (s.tier !== lastTier){
+        body.appendChild(groupRow(s.tier === 1 ? '1次スキル' : '2次スキル'));
+        lastTier = s.tier;
+      }
+
       const tr = document.createElement('tr');
-      tr.className = s.tier === 2 ? 'tier-2':'';
+      tr.className = s.tier === 2 ? 'tier-2' : '';
 
-      tr.innerHTML = `<td>${s.tier===1?'1次':'2次'}</td><td>${s.name}</td>`;
+      const tdName = document.createElement('td');
+      tdName.className = 'sticky-col';
+      tdName.textContent = s.name;
+      tr.appendChild(tdName);
 
-      for(let lv=0; lv<7; lv++){
+      const locked = s.tier === 2 && !canSelectSecond(s);
+
+      for (let lv = 0; lv < MAX_LV; lv++){
         const td = document.createElement('td');
         if (s.sp[lv] != null){
           td.textContent = s.sp[lv];
           td.classList.add('lv-cell');
           if (selected[i] === lv) td.classList.add('active');
-          if (s.tier === 2 && !canSelectSecond(s)) td.classList.add('disabled');
-          td.onclick = () => {
+          if (locked) td.classList.add('disabled');
+          td.addEventListener('click', () => {
             if (s.tier === 2 && !canSelectSecond(s)) return;
+            warn.textContent = '';
             if (selected[i] === lv) delete selected[i];
             else selected[i] = lv;
-            enforceSecondRules();
-            render(); calc();
-          };
+            if (enforceSecondRules()){
+              warn.textContent = '前提条件が崩れたため、2次スキルを解除しました。';
+            }
+            render();
+            ctl.update();
+          });
         }
         tr.appendChild(td);
       }
@@ -209,17 +241,30 @@
     });
   }
 
-  resetBtn.onclick = () => {
+  const ctl = MM.setup({
+    key: KEY,
+    calc: calc,
+    getExtra: () => ({ selected: selected }),
+    setExtra: d => {
+      selected = {};
+      if (d.selected && typeof d.selected === 'object'){
+        Object.keys(d.selected).forEach(i => {
+          const lv = Number(d.selected[i]);
+          if (skills[i] && Number.isInteger(lv) && skills[i].sp[lv] != null) selected[i] = lv;
+        });
+      }
+      enforceSecondRules();
+    }
+  });
+
+  // リセットはスキルの選択だけを解除する（所有SPは残す）
+  resetBtn.addEventListener('click', () => {
+    if (!confirm('スキルの選択をすべて解除しますか？（所有SPはそのまま残ります）')) return;
     selected = {};
     warn.textContent = '';
-    render(); calc();
-  };
-
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved){
-    ownSP.value = saved.ownSP || '';
-    selected = saved.selected || {};
-  }
+    render();
+    ctl.update();
+  });
 
   render();
   calc();

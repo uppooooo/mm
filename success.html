@@ -20,6 +20,11 @@
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+    <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+  </nav>
+
   <header>
     <h1>成功確率のグラフ</h1>
     <p>入力すると確率分布を表示します。</p>
@@ -31,16 +36,13 @@
     <!-- ★ 1行入力フォーム -->
     <form class="form-grid cols-2" novalidate>
       <label class="label" for="successRate">成功確率（%）</label>
-      <input id="successRate" class="fld" type="number"
-             min="0" max="100" step="0.01" data-index="0">
+      <input id="successRate" class="fld" type="number" min="0" max="100" step="0.01" inputmode="decimal">
 
       <label class="label" for="trialCount">試行回数</label>
-      <input id="trialCount" class="fld" type="number"
-             min="0" max="1000" step="1" data-index="1">
+      <input id="trialCount" class="fld" type="number" min="0" max="1000" step="1" inputmode="numeric">
 
       <label class="label" for="minSuccess">最小成功数</label>
-      <input id="minSuccess" class="fld" type="number"
-             min="0" step="1" data-index="2">
+      <input id="minSuccess" class="fld" type="number" min="0" step="1" inputmode="numeric">
     </form>
 
     <div class="divider"></div>
@@ -59,124 +61,107 @@
     <p id="note"></p>
 
     <canvas id="chart" height="260"></canvas>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
+  'use strict';
   const $ = id => document.getElementById(id);
-  const flds = Array.from(document.querySelectorAll('.fld'))
-    .sort((a,b)=>+a.dataset.index-+b.dataset.index);
+  const MAX_TRIALS = 1000;
+  let chart = null;
 
-  let chart;
-  const KEY = 'success-graph.v2';
+  /* 二項分布の全確率。対数で計算して、回数が多いときの桁あふれを防ぐ */
+  function binomialPMFAll(n, p){
+    const pmf = new Array(n + 1).fill(0);
+    if (p <= 0){ pmf[0] = 1; return pmf; }
+    if (p >= 1){ pmf[n] = 1; return pmf; }
 
-  const numFromInput = el =>
-    el && el.value.trim() !== '' && Number.isFinite(+el.value)
-      ? +el.value : NaN;
-
-  function binomialPMFAll(n,p){
-    const pmf = new Array(n+1).fill(0);
-    if (n===0){ pmf[0]=1; return pmf; }
-    if (p<=0){ pmf[0]=1; return pmf; }
-    if (p>=1){ pmf[n]=1; return pmf; }
-
-    const q = 1 - p;
-    let pk = Math.pow(q, n);
-    pmf[0] = pk;
-
-    for (let k=1; k<=n; k++){
-      pk = pk * ((n-(k-1))/k) * (p/q);
-      pmf[k] = pk;
+    const logP = Math.log(p);
+    const logQ = Math.log(1 - p);
+    let logC = 0; // log(nCk)
+    for (let k = 0; k <= n; k++){
+      if (k > 0) logC += Math.log((n - k + 1) / k);
+      pmf[k] = Math.exp(logC + k * logP + (n - k) * logQ);
     }
     return pmf;
   }
 
-  function draw(labels, probs, minK){
-    const ctx = $('chart').getContext('2d');
-    if (chart) chart.destroy();
+  function clearChart(){
+    if (chart){
+      chart.destroy();
+      chart = null;
+    }
+  }
 
-    chart = new Chart(ctx,{
-      type:'bar',
-      data:{
+  function draw(labels, probs, minK){
+    if (typeof Chart === 'undefined') return; // グラフ部品が読めないときは数値だけ表示
+    clearChart();
+
+    chart = new Chart($('chart').getContext('2d'), {
+      type: 'bar',
+      data: {
         labels,
-        datasets:[{
-          data: probs.map(v=>v*100),
-          backgroundColor: probs.map((_,k)=>
-            Number.isFinite(minK) && k>=minK
+        datasets: [{
+          data: probs.map(v => v * 100),
+          backgroundColor: probs.map((_, k) =>
+            Number.isFinite(minK) && k >= minK
               ? 'rgba(99,102,241,.7)'
               : 'rgba(148,163,184,.6)'
           )
         }]
       },
-      options:{
-        animation:false,
-        plugins:{ legend:{ display:false } },
-        scales:{
-          x:{ title:{ display:true, text:'成功数' } },
-          y:{ title:{ display:true, text:'確率(%)' }, beginAtZero:true }
+      options: {
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { title: { display: true, text: '成功数' } },
+          y: { title: { display: true, text: '確率(%)' }, beginAtZero: true }
         }
       }
     });
   }
 
   function calc(){
-    const pPct = numFromInput($('successRate'));
-    const n    = numFromInput($('trialCount'));
-    let kMin   = numFromInput($('minSuccess'));
+    const pPct = MM.num('successRate');
+    let n      = Math.floor(MM.num('trialCount'));
+    let kMin   = MM.num('minSuccess');
     $('note').textContent = '';
 
-    if(!Number.isFinite(pPct)||pPct<0||pPct>100||!Number.isFinite(n)||n<0){
-      $('exp').textContent='-';
-      $('cum').textContent='-';
+    if (!Number.isFinite(pPct) || pPct < 0 || pPct > 100 || !Number.isFinite(n) || n < 0){
+      $('exp').textContent = '-';
+      $('cum').textContent = '-';
+      clearChart();
       return;
     }
 
-    if(n>1000){
-      $('trialCount').value = 1000;
-      $('note').textContent = '試行回数は最大1000に制限しています。';
+    if (n > MAX_TRIALS){
+      n = MAX_TRIALS;
+      $('trialCount').value = MAX_TRIALS;
+      $('note').textContent = `試行回数は最大${MAX_TRIALS}に制限しています。`;
     }
 
-    const p = pPct/100;
-    const pmf = binomialPMFAll(n,p);
-    const expected = p*n;
+    const p = pPct / 100;
+    const pmf = binomialPMFAll(n, p);
+    const expected = p * n;
 
-    let cumulative='-';
-    if(Number.isFinite(kMin)&&kMin>=0){
-      kMin=Math.floor(kMin);
+    let cumulative = '-';
+    if (Number.isFinite(kMin) && kMin >= 0){
+      kMin = Math.floor(kMin);
       cumulative =
-        kMin<=n
-          ? (pmf.slice(kMin).reduce((a,b)=>a+b,0)*100).toFixed(2)+'%'
+        kMin <= n
+          ? (pmf.slice(kMin).reduce((a, b) => a + b, 0) * 100).toFixed(2) + '%'
           : '0.00%';
     }
 
     $('exp').textContent = expected.toFixed(2);
     $('cum').textContent = cumulative;
-    draw([...Array(n+1).keys()], pmf, Number.isFinite(kMin)?kMin:NaN);
+    draw([...Array(n + 1).keys()], pmf, Number.isFinite(kMin) ? kMin : NaN);
   }
 
-  try{
-    const d = JSON.parse(localStorage.getItem(KEY));
-    if(d) flds.forEach(f=>d[f.id]!=null&&(f.value=d[f.id]));
-  }catch{}
-
-  flds.forEach(el=>{
-    el.addEventListener('focus',()=>setTimeout(()=>el.select?.(),0));
-    el.addEventListener('input',()=>{
-      calc();
-      const d={}; flds.forEach(x=>d[x.id]=x.value);
-      localStorage.setItem(KEY,JSON.stringify(d));
-    });
-  });
-
-  calc();
-  flds[0]?.focus();
+  MM.setup({ key: 'success-graph.v2', calc: calc });
 })();
 </script>
 </body>
 </html>
-``

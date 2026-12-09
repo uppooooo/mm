@@ -10,6 +10,11 @@
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+    <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+  </nav>
+
   <header>
     <h1>詳細強度計算（速のみ）</h1>
     <p>レベルとステータスを入力すると強度を算出します。</p>
@@ -21,27 +26,27 @@
     <form class="form-grid cols-1" novalidate>
 
       <div class="row">
-        <label class="label" style="min-width:4.5em;">Lv</label>
+        <label class="label" for="level" style="min-width:4.5em;">Lv</label>
         <input id="level" class="fld" type="number" inputmode="numeric">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:4.5em;">力</label>
+        <label class="label" for="power" style="min-width:4.5em;">力</label>
         <input id="power" class="fld" type="number" inputmode="numeric">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:4.5em;">敏捷</label>
+        <label class="label" for="agi" style="min-width:4.5em;">敏捷</label>
         <input id="agi" class="fld" type="number" inputmode="numeric">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:4.5em;">器用</label>
+        <label class="label" for="dex" style="min-width:4.5em;">器用</label>
         <input id="dex" class="fld" type="number" inputmode="numeric">
       </div>
 
       <div class="row">
-        <label class="label" style="min-width:4.5em;">幸運</label>
+        <label class="label" for="luck" style="min-width:4.5em;">幸運</label>
         <input id="luck" class="fld" type="number" inputmode="numeric">
       </div>
 
@@ -58,67 +63,46 @@
       <div class="row">幸運強度：<span id="out_luck" class="total">-</span></div>
       <div class="row">平均強度：<span id="out_avg" class="total">-</span></div>
     </section>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
+  'use strict';
   const $ = id => document.getElementById(id);
-
-  function numFromInput(el){
-    if (!el || el.value.trim() === '') return NaN;
-    const v = Number(el.value);
-    return Number.isFinite(v) ? v : NaN;
-  }
-
   const fmt = v => Number.isFinite(v) ? v.toFixed(2) : '-';
+  const OUT = ['out_power', 'out_agi', 'out_dex', 'out_luck', 'out_avg'];
 
   function calc(){
-    const lv = numFromInput($('level'));
+    const lv = MM.num('level');
     if (!Number.isFinite(lv) || lv <= 0){
-      ['out_power','out_agi','out_dex','out_luck','out_avg']
-        .forEach(id => $(id).textContent='-');
+      OUT.forEach(id => $(id).textContent = '-');
       return;
     }
 
     const values = [];
 
     function calcStat(inputId, fn, outId){
-      const raw = numFromInput($(inputId));
-      if (!Number.isFinite(raw)) {
-        $(outId).textContent='-';
-        return;
-      }
-      const v = fn(raw);
-      if (!Number.isFinite(v)) {
-        $(outId).textContent='-';
-        return;
-      }
+      const raw = MM.num(inputId);
+      const v = Number.isFinite(raw) ? fn(raw) : NaN;
       $(outId).textContent = fmt(v);
-      values.push(v);
+      if (Number.isFinite(v)) values.push(v);
     }
 
-    calcStat('power', x => x/(1+lv), 'out_power');
-    calcStat('agi',   x => (x-lv)/Math.round(lv/2), 'out_agi');
-    calcStat('dex',   x => x/Math.floor(lv*1.5+2), 'out_dex');
-    calcStat('luck',  x => x/(1+lv), 'out_luck');
+    calcStat('power', x => x / (1 + lv), 'out_power');
+    calcStat('agi',   x => (x - lv) / Math.round(lv / 2), 'out_agi');
+    calcStat('dex',   x => x / Math.floor(lv * 1.5 + 2), 'out_dex');
+    calcStat('luck',  x => x / (1 + lv), 'out_luck');
 
     const avg = values.length
-      ? values.reduce((a,b)=>a+b,0)/values.length
+      ? values.reduce((a, b) => a + b, 0) / values.length
       : NaN;
 
     $('out_avg').textContent = fmt(avg);
   }
 
-  document.querySelectorAll('.fld').forEach(el=>{
-    el.addEventListener('input', calc);
-    el.addEventListener('focus',()=>setTimeout(()=>el.select?.(),0));
-  });
-
+  MM.setup({ key: 'strength-details.v1', calc: calc });
 })();
 </script>
 </body>

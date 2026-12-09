@@ -17,155 +17,223 @@
     .form-block {
       margin-bottom: 24px;
     }
+    .timer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 12px;
+    }
+    .timer-info {
+      color: var(--muted);
+      font-size: .9rem;
+    }
+    .result-group + .result-group {
+      margin-top: 12px;
+    }
+    .result-group .row {
+      padding: 2px 0;
+    }
+    .result-head {
+      font-weight: 700;
+    }
   </style>
 </head>
 
 <body>
 <div class="container">
+  <nav class="toolbar" aria-label="ページ操作">
+    <a class="back-link" href="./index.html">← トップページ</a>
+    <button type="button" class="btn btn-danger" id="clearBtn">クリア</button>
+  </nav>
+
   <header>
     <h1>ハントデータ</h1>
-    <p>半角数字で入力してください。</p>
+    <p>半角数字で入力してください。入力内容は自動で保存されます。</p>
   </header>
 
   <main>
-    <!-- 狩り開始前 -->
-    <div class="form-block">
-      <h2>狩り開始前</h2>
-      <form class="form-grid cols-2" novalidate>
-        <label class="label" for="gpi">初期GP</label>
-        <input id="gpi" class="fld" type="number">
+    <div class="split">
+      <div>
+        <!-- 狩り開始前 -->
+        <div class="form-block">
+          <h2>狩り開始前</h2>
+          <form class="form-grid cols-2" novalidate>
+            <label class="label" for="gpi">初期GP</label>
+            <input id="gpi" class="fld" type="number" inputmode="numeric">
 
-        <label class="label" for="expi">初期経験値（%）</label>
-        <input id="expi" class="fld" type="number" step="0.01">
-      </form>
+            <label class="label" for="expi">初期経験値（%）</label>
+            <input id="expi" class="fld" type="number" step="0.01" inputmode="decimal">
+          </form>
+
+          <div class="timer-row">
+            <button type="button" class="btn btn-primary" id="btnStart">▶ 狩り開始（時間計測）</button>
+            <span class="timer-info" id="timerInfo" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- 狩り開始時 -->
+        <div class="form-block">
+          <h2>狩り開始時</h2>
+          <form class="form-grid cols-2" novalidate>
+            <label class="label" for="exp">経験値／匹</label>
+            <input id="exp" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="gp1">取得GP／匹①</label>
+            <input id="gp1" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="gp2">取得GP／匹②</label>
+            <input id="gp2" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="gp3">取得GP／匹③</label>
+            <input id="gp3" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="gp4">取得GP／匹④</label>
+            <input id="gp4" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="gp5">取得GP／匹⑤</label>
+            <input id="gp5" class="fld" type="number" inputmode="numeric">
+          </form>
+        </div>
+
+        <!-- 狩り終了後 -->
+        <div class="form-block">
+          <h2>狩り終了後</h2>
+          <form class="form-grid cols-2" novalidate>
+            <label class="label" for="expf">最終経験値（%）</label>
+            <input id="expf" class="fld" type="number" step="0.01" inputmode="decimal">
+
+            <label class="label" for="gpf">最終GP</label>
+            <input id="gpf" class="fld" type="number" inputmode="numeric">
+
+            <label class="label" for="time">狩り時間（分）</label>
+            <input id="time" class="fld" type="number" inputmode="numeric">
+          </form>
+
+          <div class="timer-row">
+            <button type="button" class="btn" id="btnStop">■ 狩り終了（時間を自動入力）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 結果 -->
+      <section class="result-panel" aria-live="polite">
+        <div class="result-group">
+          <div class="row result-head">【取得GP】</div>
+          <div class="row" id="r_avg">平均取得GP／匹：-</div>
+          <div class="row" id="r_total">総取得GP：-</div>
+          <div class="row" id="r_gp_min">取得GP／分：-</div>
+          <div class="row" id="r_gp_hour">取得GP／時：-</div>
+        </div>
+
+        <div class="result-group">
+          <div class="row result-head">【狩り数】</div>
+          <div class="row" id="r_hunts">総狩り数：-</div>
+          <div class="row" id="r_hunts_min">狩り数／分：-</div>
+          <div class="row" id="r_hunts_hour">狩り数／時：-</div>
+        </div>
+
+        <div class="result-group">
+          <div class="row result-head">【獲得経験値】</div>
+          <div class="row" id="r_exp">取得経験値（%）：-</div>
+          <div class="row" id="r_exp_hour">取得経験値／時（%）：-</div>
+          <div class="row" id="r_exp_total">総獲得経験値：-</div>
+        </div>
+      </section>
     </div>
-
-    <!-- 狩り開始時 -->
-    <div class="form-block">
-      <h2>狩り開始時</h2>
-      <form class="form-grid cols-2" novalidate>
-        <label class="label" for="exp">経験値／匹</label>
-        <input id="exp" class="fld" type="number">
-
-        <label class="label" for="gp1">取得GP／匹①</label>
-        <input id="gp1" class="fld" type="number">
-
-        <label class="label" for="gp2">取得GP／匹②</label>
-        <input id="gp2" class="fld" type="number">
-
-        <label class="label" for="gp3">取得GP／匹③</label>
-        <input id="gp3" class="fld" type="number">
-
-        <label class="label" for="gp4">取得GP／匹④</label>
-        <input id="gp4" class="fld" type="number">
-
-        <label class="label" for="gp5">取得GP／匹⑤</label>
-        <input id="gp5" class="fld" type="number">
-      </form>
-    </div>
-
-    <!-- 狩り終了後 -->
-    <div class="form-block">
-      <h2>狩り終了後</h2>
-      <form class="form-grid cols-2" novalidate>
-        <label class="label" for="expf">最終経験値（%）</label>
-        <input id="expf" class="fld" type="number" step="0.01">
-
-        <label class="label" for="gpf">最終GP</label>
-        <input id="gpf" class="fld" type="number">
-
-        <label class="label" for="time">狩り時間（分）</label>
-        <input id="time" class="fld" type="number">
-      </form>
-    </div>
-
-    <!-- 結果 -->
-    <section class="result-panel" aria-live="polite">
-      <div class="row">【取得GP】</div>
-      <div class="row" id="r_avg">平均取得GP／匹：-</div>
-      <div class="row" id="r_total">総取得GP：-</div>
-      <div class="row" id="r_gp_min">取得GP／分：-</div>
-      <div class="row" id="r_gp_hour">取得GP／時：-</div>
-
-      <div class="row">【狩り数】</div>
-      <div class="row" id="r_hunts">総狩り数：-</div>
-      <div class="row" id="r_hunts_min">狩り数／分：-</div>
-      <div class="row" id="r_hunts_hour">狩り数／時：-</div>
-
-      <div class="row">【獲得経験値】</div>
-      <div class="row" id="r_exp">取得経験値（%）：-</div>
-      <div class="row" id="r_exp_hour">取得経験値／時（%）：-</div>
-      <div class="row" id="r_exp_total">総獲得経験値：-</div>
-    </section>
-
-    <ul>
-      <li><a href="./index.html">トップページ</a></li>
-    </ul>
   </main>
 </div>
 
+<script src="./common.js"></script>
 <script>
 (function(){
+  'use strict';
   const $ = id => document.getElementById(id);
-
-  function numFromInput(el){
-    if (!el || el.value.trim()==='') return NaN;
-    const v = Number(el.value);
-    return Number.isFinite(v) ? v : NaN;
-  }
+  const fmt = v => Number.isFinite(v) ? v.toLocaleString() : '-';
+  const fix2 = v => Number.isFinite(v) ? v.toFixed(2) : '-';
 
   function calc(){
-    const gpVals=[];
-    for(let i=1;i<=5;i++){
-      const v=numFromInput($('gp'+i));
-      if(Number.isFinite(v)) gpVals.push(v);
-    }
-    const avgGp = gpVals.length ? gpVals.reduce((a,b)=>a+b,0)/gpVals.length : NaN;
-    $('r_avg').textContent = `平均取得GP／匹：${Number.isFinite(avgGp)?avgGp.toLocaleString():'-'}`;
+    // 取得GP／匹（入力された分だけ平均）
+    const gpVals = [1, 2, 3, 4, 5].map(i => MM.num('gp' + i)).filter(Number.isFinite);
+    const avgGp = gpVals.length ? gpVals.reduce((a, b) => a + b, 0) / gpVals.length : NaN;
 
-    const gpi=numFromInput($('gpi'));
-    const gpf=numFromInput($('gpf'));
-    const time=numFromInput($('time'));
+    const gpi  = MM.num('gpi');
+    const gpf  = MM.num('gpf');
+    const time = MM.num('time');
+    const exp  = MM.num('exp');
+    const expi = MM.num('expi');
+    const expf = MM.num('expf');
 
-    if(Number.isFinite(gpi)&&Number.isFinite(gpf)){
-      const diff=gpf-gpi;
-      $('r_total').textContent=`総取得GP：${diff.toLocaleString()}`;
-      if(Number.isFinite(time)&&time>0){
-        const gpMin=Math.floor(diff/time);
-        $('r_gp_min').textContent=`取得GP／分：${gpMin.toLocaleString()}`;
-        $('r_gp_hour').textContent=`取得GP／時：${(gpMin*60).toLocaleString()}`;
-      }
-    }
+    const hasTime = Number.isFinite(time) && time > 0;
+    const diff  = (Number.isFinite(gpi) && Number.isFinite(gpf)) ? gpf - gpi : NaN;
+    const hunts = (Number.isFinite(diff) && Number.isFinite(avgGp) && avgGp > 0) ? Math.floor(diff / avgGp) : NaN;
+    const gain  = (Number.isFinite(expi) && Number.isFinite(expf)) ? expf - expi : NaN;
 
-    if(Number.isFinite(avgGp)&&avgGp>0&&Number.isFinite(gpi)&&Number.isFinite(gpf)&&Number.isFinite(time)&&time>0){
-      const hunts=Math.floor((gpf-gpi)/avgGp);
-      $('r_hunts').textContent=`総狩り数：${hunts.toLocaleString()}`;
-      $('r_hunts_min').textContent=`狩り数／分：${Math.floor(hunts/time).toLocaleString()}`;
-      $('r_hunts_hour').textContent=`狩り数／時：${(Math.floor(hunts/time)*60).toLocaleString()}`;
-    }
+    // 【取得GP】
+    $('r_avg').textContent     = `平均取得GP／匹：${fmt(avgGp)}`;
+    $('r_total').textContent   = `総取得GP：${fmt(diff)}`;
+    $('r_gp_min').textContent  = `取得GP／分：${fmt(hasTime ? Math.floor(diff / time) : NaN)}`;
+    $('r_gp_hour').textContent = `取得GP／時：${fmt(hasTime ? Math.floor(diff * 60 / time) : NaN)}`;
 
-    const exp=numFromInput($('exp'));
-    const expi=numFromInput($('expi'));
-    const expf=numFromInput($('expf'));
+    // 【狩り数】
+    $('r_hunts').textContent      = `総狩り数：${fmt(hunts)}`;
+    $('r_hunts_min').textContent  = `狩り数／分：${fmt(hasTime ? Math.floor(hunts / time) : NaN)}`;
+    $('r_hunts_hour').textContent = `狩り数／時：${fmt(hasTime ? Math.floor(hunts * 60 / time) : NaN)}`;
 
-    if(Number.isFinite(expi)&&Number.isFinite(expf)){
-      const gain=expf-expi;
-      $('r_exp').textContent=`取得経験値（%）：${gain.toFixed(2)}`;
-      if(Number.isFinite(time)&&time>0){
-        $('r_exp_hour').textContent=`取得経験値／時（%）：${((gain/time)*60).toFixed(2)}`;
-      }
-    }
-    if(Number.isFinite(exp)&&Number.isFinite(avgGp)&&avgGp>0&&Number.isFinite(gpi)&&Number.isFinite(gpf)){
-      const hunts=Math.floor((gpf-gpi)/avgGp);
-      $('r_exp_total').textContent=`総獲得経験値：${(exp*hunts).toLocaleString()}`;
+    // 【獲得経験値】
+    $('r_exp').textContent       = `取得経験値（%）：${fix2(gain)}`;
+    $('r_exp_hour').textContent  = `取得経験値／時（%）：${fix2(hasTime ? gain / time * 60 : NaN)}`;
+    $('r_exp_total').textContent = `総獲得経験値：${fmt(Number.isFinite(exp) ? exp * hunts : NaN)}`;
+  }
+
+  /* ---- 狩り時間の計測 ---- */
+  let startAt = null; // 開始時刻（ミリ秒）
+
+  const pad2 = n => String(n).padStart(2, '0');
+  const hhmm = t => {
+    const d = new Date(t);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  };
+
+  function renderTimer(){
+    if (startAt){
+      const min = Math.floor((Date.now() - startAt) / 60000);
+      $('timerInfo').textContent = `計測中：${hhmm(startAt)} 開始（${min}分経過）`;
+      $('btnStop').disabled = false;
+    } else {
+      $('timerInfo').textContent = '開始を押すと狩り時間を計測します。';
+      $('btnStop').disabled = true;
     }
   }
 
-  document.querySelectorAll('.fld').forEach(el=>{
-    el.addEventListener('input',calc);
+  const ctl = MM.setup({
+    key: 'hunt-data.v1',
+    calc: calc,
+    getExtra: () => ({ timerStart: startAt }),
+    setExtra: d => { startAt = Number.isFinite(d.timerStart) ? d.timerStart : null; },
+    onClear: () => { startAt = null; renderTimer(); }
   });
+
+  $('btnStart').addEventListener('click', () => {
+    if (startAt && !confirm('計測中です。開始時刻をやり直しますか？')) return;
+    startAt = Date.now();
+    ctl.store();
+    renderTimer();
+  });
+
+  $('btnStop').addEventListener('click', () => {
+    if (!startAt) return;
+    const min = Math.max(1, Math.round((Date.now() - startAt) / 60000));
+    $('time').value = min;
+    startAt = null;
+    ctl.update();
+    renderTimer();
+  });
+
+  renderTimer();
+  setInterval(renderTimer, 15000);
+  document.addEventListener('visibilitychange', renderTimer);
 })();
 </script>
 </body>
 </html>
-``
